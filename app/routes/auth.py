@@ -7,16 +7,13 @@ from database import get_db, Base, engine
 from app.schemas.usuario import Usuario, UsuarioCreate
 from app.tables.users import User
 from app.utils.security import hash_password, verify_password, create_access_token
-from app.routes.auth import router as auth_router
+from fastapi import APIRouter
 from app.utils.security import get_current_user
 
-Base.metadata.create_all(bind=engine)
-
-app = FastAPI()
-app.include_router(auth_router)
+router = APIRouter(prefix="/users", tags=["users"])
 
 
-@app.post('/register', response_model=Usuario)
+@router.post('/register', response_model=Usuario)
 def post_user(dados: UsuarioCreate, db: Session = Depends(get_db)):
     novo_usuario = User(
         nome=dados.nome,
@@ -34,8 +31,7 @@ def post_user(dados: UsuarioCreate, db: Session = Depends(get_db)):
     db.refresh(novo_usuario)
     return novo_usuario
 
-
-@app.post('/login')
+@router.post('/login')
 def post_login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     usuario_db = db.query(User).filter(User.email == form_data.username).first()
 
@@ -47,7 +43,7 @@ def post_login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
     return {'access_token': token, 'token_type': 'bearer'}
 
 
-@app.get('/me')
+@router.get('/me', response_model=Usuario)
 def get_me(user: Usuario = Depends(get_current_user)):
     
     return {
